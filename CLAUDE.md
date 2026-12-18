@@ -55,8 +55,17 @@
 
 - Do not stage or commit executables, object files, libraries, sanitizer
   binaries, debug bundles, temporary files, or other generated products.
-- Keep locally built executables unless the user explicitly requests their
-  deletion. Add an appropriate `.gitignore` rule when necessary.
+- For manual C and C++ builds, use `cd` to enter the directory that
+  contains the source file before compiling. This may be the sequence
+  directory itself or a subdirectory within it. Put the executable in
+  that working directory by passing the source filename without `.c` or
+  `.cpp` to `-o`, with no directory component. Rebuilding from the same
+  directory reuses the executable path.
+- Keep the manual executable until the user requests deletion. When the
+  output directory is inside the repository, use an exact directory-local
+  `.gitignore` entry so the executable stays out of Git.
+- Launchers may use a temporary directory for their own C or C++ helper
+  executables and clean up that directory when they exit.
 - Inspect `git status` before every commit and verify the exact staged file
   list.
 
