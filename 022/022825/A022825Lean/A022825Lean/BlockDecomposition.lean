@@ -50,20 +50,25 @@ theorem DivisorChain.values_pairwise_dvd {N : ℕ} (c : DivisorChain N) :
         (a := ⟨i, hi⟩) (b := ⟨j, hj⟩) hij
   exact c.2.2 _ hai _ hbj hlt
 
+private theorem twice_le_of_dvd_of_lt {a b : ℕ} (hab : a ∣ b) (hlt : a < b) :
+    2 * a ≤ b := by
+  obtain ⟨k, rfl⟩ := hab
+  have hk : 2 ≤ k := by
+    by_contra! h
+    have hz : k = 0 ∨ k = 1 := by omega
+    rcases hz with rfl | rfl <;> simp at hlt
+  rw [mul_comm]
+  exact Nat.mul_le_mul_left _ hk
+
 theorem add_two_le_of_dvd_of_lt {a b : ℕ} (ha : 2 ≤ a)
-    (hab : a ∣ b) (hlt : a < b) : a + 2 ≤ b := by
-  rcases hab with ⟨k, rfl⟩
-  have hk0 : k ≠ 0 := by
-    intro hk
-    simp [hk] at hlt
-  have hk1 : k ≠ 1 := by
-    intro hk
-    simp [hk] at hlt
-  have hk2 : 2 ≤ k := by omega
-  calc
-    a + 2 ≤ a + a := Nat.add_le_add_left ha a
-    _ = a * 2 := by omega
-    _ ≤ a * k := Nat.mul_le_mul_left a hk2
+    (hab : a ∣ b) (hlt : a < b) : a + 2 ≤ b :=
+  le_trans (by omega : a + 2 ≤ 2 * a) (twice_le_of_dvd_of_lt hab hlt)
+
+/-- After the initial block, consecutive endpoints differ by at least three.
+The initial interval starts at 1, so it can have length two. -/
+theorem divisor_gap_of_three_le {a b : ℕ} (ha : 3 ≤ a)
+    (hab : a ∣ b) (hlt : a < b) : a + 3 ≤ 2 * a ∧ 2 * a ≤ b :=
+  ⟨by omega, twice_le_of_dvd_of_lt hab hlt⟩
 
 theorem DivisorChain.values_pairwise_add_two_le {N : ℕ}
     (c : DivisorChain N) : c.values.Pairwise (fun a b => a + 2 ≤ b) := by
@@ -74,7 +79,8 @@ theorem DivisorChain.values_pairwise_add_two_le {N : ℕ}
   have hdvd := c.values_pairwise_dvd.rel_get_of_lt
     (a := ⟨i, hi⟩) (b := ⟨j, hj⟩) hij
   have ha3 := (c.value_bounds (List.getElem_mem hi)).1
-  exact add_two_le_of_dvd_of_lt (by omega) hdvd hlt
+  obtain ⟨hgap, hdouble⟩ := divisor_gap_of_three_le ha3 hdvd hlt
+  exact (Nat.le_succ _).trans (hgap.trans hdouble)
 
 theorem DivisorChain.one_cons_values_pairwise_add_two_le {N : ℕ}
     (c : DivisorChain N) :
@@ -96,7 +102,7 @@ def blocksFrom (n : ℕ) : ℕ → List ℕ → List ℕ
   | s, [] => List.range' s (n + 1 - s)
   | s, d :: ds => rotatedBlock s d ++ blocksFrom n d ds
 
-/-- The permutation associated with a list of block endpoints. -/
+/-- The permutation associated with the exclusive upper endpoints of the rotated blocks. -/
 def endpointPermutation (n : ℕ) (ds : List ℕ) : List ℕ :=
   blocksFrom n 1 ds
 

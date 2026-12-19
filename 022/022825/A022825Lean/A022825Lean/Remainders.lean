@@ -51,6 +51,8 @@ theorem RemainderPermutation.remainders_pairwise {n : ℕ}
       rw [length_remainders (y :: xs)]
       simp
 
+/-- This membership bound only needs two entries of the list.
+For the precise adjacent indices, see `getElem_remainders`. -/
 theorem mem_remainders_exists_adjacent {r : ℕ} :
     ∀ {xs : List ℕ}, r ∈ remainders xs →
       ∃ x ∈ xs, ∃ y ∈ xs, r = x % y
@@ -134,6 +136,48 @@ theorem RemainderPermutation.remainder_le_index_add_one {n i : ℕ}
   apply getElem_le_index_add_one (n := n) p.remainders_pairwise
   · simp
   · exact fun x hx => p.remainder_lt_n hx
+
+/-- For a nonempty permutation, exactly one value below `n` is skipped.
+With zero-based indices, the remainders are `i` before the gap and `i + 1` thereafter. -/
+theorem RemainderPermutation.existsUnique_missing_remainder {n : ℕ}
+    (p : RemainderPermutation n) (hn : 0 < n) :
+    ∃! h : ℕ, h < n ∧
+      ∀ (i : ℕ) (hi : i < (remainders p.values).length),
+        (remainders p.values)[i] = if i < h then i else i + 1 := by
+  classical
+  let rs := remainders p.values
+  have hlen : rs.length = n - 1 := by simp [rs]
+  -- The first shifted index is the gap. If no entry shifts, use the end of the list.
+  let Q := fun i : ℕ => ∀ hi : i < rs.length, rs[i] = i + 1
+  have hend : Q rs.length := by intro hi; omega
+  have hex : ∃ i, Q i := ⟨_, hend⟩
+  let h := Nat.find hex
+  have hb : h ≤ rs.length := Nat.find_min' hex hend
+  have hh : Q h := Nat.find_spec hex
+  have shape : ∀ (i : ℕ) (hi : i < rs.length), rs[i] = if i < h then i else i + 1 := by
+    intro i hi
+    have hlo : i ≤ rs[i] := p.index_le_remainder hi
+    have hup : rs[i] ≤ i + 1 := p.remainder_le_index_add_one hi
+    split
+    · next hlt =>
+        have hne : rs[i] ≠ i + 1 := fun he => Nat.find_min hex hlt (fun _ => he)
+        omega
+    · next hge =>
+        have he := hh (by omega)
+        have hg := getElem_add_le_getElem_of_pairwise_lt (xs := rs)
+          p.remainders_pairwise h (i - h) (by omega)
+        simp only [Nat.add_sub_of_le (by omega : h ≤ i)] at hg
+        omega
+  refine ⟨h, ⟨by omega, shape⟩, ?_⟩
+  rintro y ⟨hy, hshape⟩
+  rcases lt_trichotomy y h with hlt | heq | hgt
+  · have hi : y < rs.length := by omega
+    have he := (shape y hi).symm.trans (hshape y hi)
+    simp [hlt] at he
+  · exact heq
+  · have hi : h < rs.length := by omega
+    have he := (shape h hi).symm.trans (hshape h hi)
+    simp [hgt] at he
 
 theorem RemainderPermutation.remainder_eq_mod {n i : ℕ}
     (p : RemainderPermutation n) (hi : i < (remainders p.values).length) :

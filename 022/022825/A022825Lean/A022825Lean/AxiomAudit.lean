@@ -1,12 +1,14 @@
 import A022825Lean.Main
 
 /-!
-This module contains `#print axioms` commands for the public declarations.
-It is intentionally imported only during the final audit.
+Audit 13 selected declarations, including the two supplementary results from
+the proof note. The main library does not import this module.
 -/
 
 namespace A022825Lean
 
+#print axioms RemainderPermutation.existsUnique_missing_remainder
+#print axioms divisor_gap_of_three_le
 #print axioms IsValidSuffix.exists_blocks
 #print axioms blocksFrom_injective
 #print axioms RemainderPermutation.exists_divisorChain
